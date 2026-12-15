@@ -177,6 +177,9 @@ footer{max-width:1240px;margin:auto;padding:0 20px 28px;font-size:13px;color:var
 .dhd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.dhd h3{margin:0;font-size:24px}
 .ttags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}.ttags span{font-size:13px;font-weight:500;background:var(--sky);color:var(--ink);border-radius:99px;padding:3px 10px;white-space:nowrap}
 .trip-top .ttags span{background:rgba(255,255,255,.18);color:#fff}
+.rvb{font-size:14px;margin:6px 0 2px;color:var(--mute)}.rvb b{color:var(--accInk)}
+.rvform{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+.rv{border-top:1px solid var(--line);padding:12px 0}.rv>div{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.rv p{margin:6px 0 0;white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -495,13 +498,31 @@ function render(){
 const TT={sight:["🏛","Sightseeing"],rest:["🌿","Healing and rest"],food:["🍜","Food trip"],couple:["💕","With my love"],family:["👨‍👩‍👧","Family"],friends:["🙌","Friends"],solo:["🎒","Solo"],active:["🧗","Adventure"],nature:["🏞","Nature"],culture:["🎎","Culture and history"],shop:["🛍","Shopping"],city:["🌆","City break"]};
 const typesOf=t=>(Array.isArray(t.types)?t.types:[]).filter(k=>TT[k]);
 const ttags=t=>typesOf(t).length?`<div class="ttags">${typesOf(t).map(k=>`<span>${TT[k][0]} ${TT[k][1]}</span>`).join("")}</div>`:"";
+S.rev={};S.revOK=false;S.rvDraft=null;
+const revs=id=>S.rev[id]||[];
+function revStat(id){const L=revs(id),n=L.length,sum=L.reduce((a,r)=>a+r.rating,0);return{n,avg:n?sum/n:0,score:(3.5*3+sum)/(3+n)}}
+const starsTxt=a=>{const f=Math.round(a);return "★".repeat(f)+"☆".repeat(5-f)};
+function revBadge(id){const r=revStat(id);return r.n?`<div class="rvb" aria-label="Rated ${r.avg.toFixed(1)} out of 5 from ${r.n} ${r.n===1?"review":"reviews"}"><b>★ ${r.avg.toFixed(1)}</b> · ${r.n} ${r.n===1?"review":"reviews"}</div>`:""}
+function reviewsHTML(t,own){
+  if(S.mode==="local"||!(t.shared||!own))return"";
+  const L=revs(t.id).slice().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))),r=revStat(t.id),mine=L.find(x=>x.author===S.me);
+  if(!S.rvDraft||S.rvDraft.id!==t.id)S.rvDraft={id:t.id,rating:mine?mine.rating:0,body:mine?mine.body:""};
+  const d=S.rvDraft;
+  return `<section class="rvs"><h2 style="font-size:30px;margin:28px 0 6px">Reviews</h2>
+   <p class="meta" style="margin:0 0 14px">${r.n?`<b style="color:var(--accInk)">★ ${r.avg.toFixed(1)}</b> from ${r.n} ${r.n===1?"review":"reviews"}`:own?"No reviews yet. They show up here when other travellers rate this trip.":"No reviews yet. Be the first."}</p>
+   ${!S.revOK?'<p class="note">Reviews are not switched on yet.</p>':own?"":S.mode!=="db"?`<div class="rvform"><p style="margin:0">Sign in to rate and review this trip.</p><button class="pri" data-go="auth">Sign in or create an account</button></div>`
+   :`<div class="rvform"><b>${mine?"Your review":"Rate this trip"}</b><div class="rate">${[1,2,3,4,5].map(n=>`<button type="button" data-rv="${n}" class="${n<=d.rating?"on":""}" aria-label="${n} star${n>1?"s":""}">★</button>`).join("")}</div>
+     <textarea id="rvBody" maxlength="1000" placeholder="Was the route useful? What would you tell someone following it?">${h(d.body)}</textarea>
+     <div class="actions"><button class="pri" id="rvPost">${mine?"Update review":"Post review"}</button>${mine?'<button class="danger" id="rvDel">Delete my review</button>':""}</div></div>`}
+   ${L.map(x=>`<div class="rv"><div><b>${h(whoName(x.author))}</b><span class="stars" style="font-size:16px" aria-label="${x.rating} out of 5">${starsTxt(x.rating)}</span><span class="meta">${h(fmtD(String(x.created_at).slice(0,10)))}</span></div>${x.body?`<p>${h(x.body)}</p>`:""}</div>`).join("")}</section>`;
+}
 function card(t,who){
   const stops=(t.stops||[]).filter(s=>s.place);
   const cover=t.cover||(t.stops||[]).flatMap(s=>s.photos||[])[0],ck=(who||"me")+":"+t.id;CARD.set(ck,t);
   return `<button class="card" data-open="${h(t.id)}" ${who?`data-owner="${h(who)}"`:""}>
     <div class="cover">${MAPS&&hasPins(t)?`<svg class="map" data-card="${h(ck)}" aria-label="Route map"></svg>${cover?`<img class="thumb" src="${src(cover)}" alt="" loading="lazy">`:""}`:cover?`<img src="${src(cover)}" alt="" loading="lazy">`:""}<span class="cn">${h((t.city?t.city+", ":"")+(t.country||"Somewhere"))}</span>${!who&&t.shared?'<span class="tag">Shared</span>':""}${who&&t.sample?'<span class="tag" style="background:var(--blue)">Sample</span>':""}</div>
     <div class="body"><h3>${h(t.title||"Untitled trip")}</h3>
-    <div class="meta">${who?h(whoName(who))+" · ":""}${h(range(t))}</div>${ttags(t)}
+    <div class="meta">${who?h(whoName(who))+" · ":""}${h(range(t))}</div>${t.shared?revBadge(t.id):""}${ttags(t)}
     <div class="mini">${stops.slice(0,4).map((s,i)=>`${i?"<span>→</span>":""}<i></i><em>${h(s.place)}</em>`).join("")}${stops.length>4?`<span>+${stops.length-4}</span>`:""}</div></div></button>`;
 }
 function vAuth(){
@@ -603,7 +624,7 @@ function vExplore(){
   const A=allShared(),ctry=[...new Set(A.map(x=>x.t.country).filter(Boolean))].sort(),q=S.xq.toLowerCase();
   const fr=myProf().friends,wf=x=>S.xwho==="all"||(S.xwho==="friends"?fr.includes(x.o):x.o===S.xwho);
   const tys=Object.keys(TT);
-  const list=A.filter(x=>wf(x)&&(!S.xfilter||x.t.country===S.xfilter)&&(!S.xtype||typesOf(x.t).includes(S.xtype))&&(!q||JSON.stringify([x.t.title,x.t.country,typesOf(x.t).map(k=>TT[k][1]),(x.t.stops||[]).map(s=>s.place)]).toLowerCase().includes(q))).sort((a,b)=>(q?(String(b.t.country||"").toLowerCase().includes(q)?1:0)-(String(a.t.country||"").toLowerCase().includes(q)?1:0):0)||(b.t.updated||0)-(a.t.updated||0));
+  const list=A.filter(x=>wf(x)&&(!S.xfilter||x.t.country===S.xfilter)&&(!S.xtype||typesOf(x.t).includes(S.xtype))&&(!q||JSON.stringify([x.t.title,x.t.country,typesOf(x.t).map(k=>TT[k][1]),(x.t.stops||[]).map(s=>s.place)]).toLowerCase().includes(q))).sort((a,b)=>(q?(String(b.t.country||"").toLowerCase().includes(q)?1:0)-(String(a.t.country||"").toLowerCase().includes(q)?1:0):0)||revStat(b.t.id).score-revStat(a.t.id).score||revStat(b.t.id).n-revStat(a.t.id).n||(b.t.updated||0)-(a.t.updated||0));
   const inC=q?list.filter(x=>String(x.t.country||"").toLowerCase().includes(q)).length:0,cn=q&&ctry.find(c=>c.toLowerCase()===q)||S.xq.trim();
   const summary=q&&A.length?(list.length?`${inC?`${inC} ${inC===1?"trip":"trips"} in ${h(cn)}`:""}${inC&&list.length>inC?" and ":""}${list.length>inC?`${list.length-inC} more that mention “${h(S.xq.trim())}”`:""}`:`No shared trips for “${h(S.xq.trim())}” yet. Be the first to share one.`):"";
   V.innerHTML=`<h1 style="font-size:clamp(32px,5vw,46px);margin:6px 0 8px">Routes other travellers took</h1>
@@ -652,6 +673,7 @@ function vTrip(){
      <div class="day">${catOf(s)?`<span class="kind" style="color:${catC(s)}">${ico(s.cat,15)} ${catOf(s).l}</span>`:""}</div><h3>${h(s.place||"Unnamed stop")}</h3>${s.rating?`<div class="stars" style="font-size:17px" aria-label="${s.rating} out of 5">${"★".repeat(s.rating)}${"☆".repeat(5-s.rating)}</div>`:""}${s.note?`<p>${h(s.note)}</p>`:""}${gmP(t,s)?`<a class="gm" target="_blank" rel="noopener" href="${h(gmS(t,s))}">Open in Google Maps</a>`:""}
      ${(s.photos||[]).length?`<div class="strip">${s.photos.map(p=>`<img src="${src(p)}" alt="Photo at ${h(s.place)}" loading="lazy" data-zoom>`).join("")}</div>`:""}</li>`).join("")}</ol>`
      :`<div class="empty"><p>No stops added yet.</p></div>`}
+   ${reviewsHTML(t,own)}
   </div><aside class="side">
    ${t.rating?`<div class="stars" aria-label="${t.rating} out of 5">${"★".repeat(t.rating)}${"☆".repeat(5-t.rating)}</div>`:""}
    ${t.story?`<div><h2>Highlights</h2><div class="story">${h(t.story)}</div></div>`:""}
@@ -659,7 +681,7 @@ function vTrip(){
    <div class="actions">${own?`<button class="pri" data-edit>Edit trip</button>`:`<button class="pri" id="saveCopy">Save route as my plan</button>`}<button class="ghost" id="copyTxt">Copy route as text</button>${own?`<button class="danger" id="delT">Delete</button>`:""}</div>
    ${S.mode==="local"&&own?'<p class="note">Sharing works once Tripline is connected to its database.</p>':""}
   </aside></div>`;
-  drawTripMap();drawLeaf();
+  drawTripMap();drawLeaf();{const rb=$("#rvBody");if(rb)rb.oninput=e=>{if(S.rvDraft)S.rvDraft.body=e.target.value}}
   if(!own)resolveNames([S.cur.o]);
 }
 function stRow(s,i){return `<span class="pinst ${s.ll?"ok":""}">${i===S.act?(s.ll?"Selected: tap the map to move its pin":"Selected: tap the map to pin"):s.ll?"Pinned on the map":"Not on the map yet"}</span>
@@ -778,6 +800,13 @@ document.addEventListener("click",async e=>{
   if(b.dataset.zm){const sv=b.closest(".mapwrap").querySelector("svg");if(sv&&sv._z){const k=+b.dataset.zm;if(k)d3.select(sv).transition().duration(250).call(sv._z.scaleBy,k);else d3.select(sv).transition().duration(250).call(sv._z.transform,d3.zoomIdentity)}return}
   if(b.id==="shareSw"){const t=clone(curTrip());t.shared=!t.shared;b.setAttribute("aria-checked",t.shared);try{await putTrip(t);toast(t.shared?"Trip shared":"Trip is private again")}catch(err){toast("Could not update sharing")}return vTrip()}
   if(b.id==="delT"){if(await ask("Delete this trip?","Its route, notes and photo links will be removed. This can't be undone.","Delete")){try{await delTrip(S.cur.id);toast("Trip deleted")}catch(err){toast("Could not delete")}go("mine")}return}
+  if(b.dataset.rv&&S.rvDraft){const n=+b.dataset.rv;S.rvDraft.rating=n;b.parentNode.querySelectorAll("[data-rv]").forEach(x=>x.classList.toggle("on",+x.dataset.rv<=n));return}
+  if(b.id==="rvPost"){const t=curTrip(),d=S.rvDraft;if(!t||!d)return;d.body=($("#rvBody").value||"").trim();if(!d.rating)return toast("Tap a star to rate first");
+    b.disabled=true;const{error}=await sb.from("reviews").upsert({trip_id:t.id,author:S.me,rating:d.rating,body:d.body,created_at:new Date().toISOString()},{onConflict:"trip_id,author"});
+    if(error){b.disabled=false;return toast("Could not post your review. Try again.")}
+    S.rvDraft=null;await loadShared(true).catch(()=>{});if(S.view==="trip")render();return toast("Review saved")}
+  if(b.id==="rvDel"){const t=curTrip();if(!t||!await ask("Delete your review?","","Delete"))return;const{error}=await sb.from("reviews").delete().eq("trip_id",t.id).eq("author",S.me);
+    if(error)return toast("Could not delete. Try again.");S.rvDraft=null;await loadShared(true).catch(()=>{});if(S.view==="trip")render();return toast("Review deleted")}
   if(b.id==="copyTxt"){const t=curTrip();const txt=`${t.title||"Trip"} (${t.country})\n${range(t)}\n\n`+(t.stops||[]).filter(s=>s.place).map((s,i)=>`${i+1}. ${s.day?"Day "+s.day+": ":""}${s.place}${s.rating?" ("+s.rating+"/5)":""}${s.note?"\n   "+s.note.replace(/\n/g,"\n   "):""}`).join("\n")+(t.story?"\n\nHighlights:\n"+t.story:"");
     try{await navigator.clipboard.writeText(txt);toast("Route copied")}catch(err){toast("Copy isn't allowed here")}return}
   if(b.id==="saveCopy"){const t=clone(curTrip());t.id=uid();t.shared=false;delete t.sample;t.title=(t.title||"Trip")+" (plan)";t.story="";t.rating=0;t.cover="";t.stops=(t.stops||[]).map(s=>Object.assign({id:uid(),day:s.day,place:s.place,note:"",photos:[]},s.ll?{ll:s.ll}:{},s.cat?{cat:s.cat}:{}));
@@ -854,7 +883,8 @@ async function loadMine(){const{data,error}=await sb.from("trips").select("data"
 let shT=0;
 async function loadShared(force){
   if(!sb||(!force&&Date.now()-shT<15000))return;shT=Date.now();
-  const[tr,pr]=await Promise.all([sb.from("trips").select("owner,data").eq("shared",true).order("updated_at",{ascending:false}).limit(1000),sb.from("profiles").select("id,handle,friends").limit(5000)]);
+  const[tr,pr,rv]=await Promise.all([sb.from("trips").select("owner,data").eq("shared",true).order("updated_at",{ascending:false}).limit(1000),sb.from("profiles").select("id,handle,friends").limit(5000),sb.from("reviews").select("trip_id,author,rating,body,created_at").limit(10000)]);
+  if(!rv.error){const m={};for(const r of rv.data||[])(m[r.trip_id]=m[r.trip_id]||[]).push(r);S.rev=m;S.revOK=true}else S.revOK=false;
   if(!tr.error){const m=new Map();for(const r of tr.data||[]){if(!r.data)continue;if(!m.has(r.owner))m.set(r.owner,{owner:r.owner,trips:[]});m.get(r.owner).trips.push(r.data)}S.shared=[...m.values()]}
   if(!pr.error){const m={};for(const r of pr.data||[])m[r.id]={uid:r.id,handle:r.handle,friends:r.friends||[]};S.prof=m}
   rer();
