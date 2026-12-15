@@ -185,6 +185,27 @@ footer{max-width:1240px;margin:auto;padding:0 20px 28px;font-size:13px;color:var
 .lst a{color:var(--accInk);font-weight:600;min-height:32px;display:inline-flex;align-items:center}.ttags .mu{background:var(--blue);color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .medit select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;font:inherit}
 @media(max-width:620px){.medit .row{grid-template-columns:minmax(0,1fr)!important}}
+.moms{margin:0 0 26px}.moms h2{font-size:30px;margin-bottom:14px}
+.mrow{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
+.mom{flex:none;position:relative;width:clamp(150px,22vw,210px);aspect-ratio:3/4;padding:0;border-radius:18px;overflow:hidden;background:var(--sky);scroll-snap-align:start;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--acc)}
+.mrow{padding:6px}.mom img{width:100%;height:100%;object-fit:cover;display:block}
+.mom span{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font-size:14px;font-weight:500;text-align:left;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.med{display:grid;gap:8px}.med figure{margin:0;position:relative;aspect-ratio:3/4}.med img{width:100%;height:100%;object-fit:cover;border-radius:14px}
+.med figure button{position:absolute;top:-8px;right:-8px;min-height:32px;width:32px;padding:0;border-radius:50%;background:var(--ink);color:var(--bg)}
+.med input{width:100%}.mmv{display:flex;gap:6px}.mmv button{flex:1;min-height:38px;padding:0}
+.madd{aspect-ratio:3/4;width:auto!important;height:auto!important;display:grid;place-items:center}
+#st{padding:0;margin:0;max-width:none;max-height:none;width:100vw;height:100dvh;border-radius:0;background:#000;color:#fff;overflow:hidden}
+#st::backdrop{background:#000}
+#stImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#stBars{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:4px;z-index:3}
+#stBars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}#stBars i b{display:block;height:100%;width:0;background:#fff}
+#stBars i.done b{width:100%}#stBars i.now b{animation:stp 5s linear forwards}@keyframes stp{to{width:100%}}
+#stTop{position:absolute;top:22px;left:14px;right:8px;display:flex;align-items:center;justify-content:space-between;z-index:4;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+#stX{background:transparent;color:#fff;font-size:30px;min-width:48px;min-height:48px;padding:0}
+#stCap{position:absolute;left:0;right:0;bottom:0;margin:0;padding:60px 20px calc(26px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.8));font-size:18px;text-align:center;z-index:2;pointer-events:none}
+#stPrev,#stNext{position:absolute;top:70px;bottom:0;background:transparent;border-radius:0;z-index:3;padding:0}#stPrev{left:0;width:33%}#stNext{right:0;width:67%}
+@media(prefers-reduced-motion:reduce){#stBars i.now b{animation:none;width:100%}}
 </style>
 </head>
 <body>
@@ -204,6 +225,7 @@ footer{max-width:1240px;margin:auto;padding:0 20px 28px;font-size:13px;color:var
 <div class="toast" id="toast" role="status"></div>
 <dialog id="dlg"><h2 id="dT"></h2><p id="dP"></p><div class="actions"><button class="ghost" id="dNo">Cancel</button><button class="pri" id="dYes">OK</button></div></dialog>
 <dialog id="lb"><img id="lbImg" alt=""></dialog>
+<dialog id="st" aria-label="Best moments"><div id="stBars"></div><div id="stTop"><span id="stTtl"></span><button type="button" id="stX" aria-label="Close">×</button></div><img id="stImg" alt=""><p id="stCap"></p><button type="button" id="stPrev" aria-label="Previous photo"></button><button type="button" id="stNext" aria-label="Next photo"></button></dialog>
 <datalist id="countries"></datalist><datalist id="citylist"></datalist>
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
@@ -503,6 +525,22 @@ function render(){
 const TT={sight:["🏛","Sightseeing"],rest:["🌿","Healing and rest"],food:["🍜","Food trip"],couple:["💕","With my love"],family:["👨‍👩‍👧","Family"],friends:["🙌","Friends"],solo:["🎒","Solo"],active:["🧗","Adventure"],nature:["🏞","Nature"],culture:["🎎","Culture and history"],shop:["🛍","Shopping"],city:["🌆","City break"]};
 const typesOf=t=>(Array.isArray(t.types)?t.types:[]).filter(k=>TT[k]);
 const ttags=(t,mus)=>{const n=mus?musicOf(t).length:0;return typesOf(t).length||n?`<div class="ttags">${typesOf(t).map(k=>`<span>${TT[k][0]} ${TT[k][1]}</span>`).join("")}${n?`<span class="mu">🎵 ${n===1?h(musicOf(t)[0].title):n+" tracks"}</span>`:""}</div>`:""};
+const momsOf=t=>(Array.isArray(t.moments)?t.moments:[]).filter(m=>m&&m.photo);
+function momsHTML(t){const M=momsOf(t);if(!M.length)return"";
+  return `<section class="moms" aria-label="Best moments"><h2>Best moments</h2><div class="mrow">${M.map((m,i)=>`<button type="button" class="mom" data-story="${i}" aria-label="Open moment ${i+1}${m.caption?": "+h(m.caption):""}"><img src="${src(m.photo)}" alt="" loading="lazy">${m.caption?`<span>${h(m.caption)}</span>`:""}</button>`).join("")}</div></section>`}
+function momsEd(d){const M=Array.isArray(d.moments)?d.moments:[];
+  return `<div class="mgrid">${M.map((m,i)=>`<div class="med" data-moi="${i}"><figure><img src="${src(m.photo)}" alt=""><button type="button" data-rmo aria-label="Remove photo">×</button></figure>
+    <input data-mo="caption" value="${h(m.caption||"")}" maxlength="120" placeholder="Caption (optional)" aria-label="Caption for photo ${i+1}">
+    <div class="mmv"><button type="button" class="ghost" data-mvo="-1" ${i?"":"disabled"} aria-label="Move earlier">←</button><button type="button" class="ghost" data-mvo="1" ${i<M.length-1?"":"disabled"} aria-label="Move later">→</button></div></div>`).join("")}
+    ${M.length<15?`<label class="add madd">+ Add photos<input type="file" accept="image/*" multiple data-moadd></label>`:""}</div>${M.length>=15?'<p class="meta" style="margin:0">You can add up to 15.</p>':""}`}
+let ST=null;
+function storyShow(){const dlg=$("#st");if(!ST||!dlg)return;const m=ST.M[ST.i];
+  $("#stBars").innerHTML=ST.M.map((x,j)=>`<i class="${j<ST.i?"done":j===ST.i?"now":""}"><b></b></i>`).join("");
+  $("#stImg").src=src(m.photo);$("#stCap").textContent=m.caption||"";$("#stCap").hidden=!m.caption;$("#stTtl").textContent=ST.title+" · "+(ST.i+1)+"/"+ST.M.length;
+  clearTimeout(ST.t);ST.t=setTimeout(()=>storyGo(1,true),5000)}
+function storyGo(d,auto){if(!ST)return;const j=ST.i+d;if(j<0)return storyShow();if(j>=ST.M.length)return storyClose();ST.i=j;storyShow()}
+function storyClose(){if(ST)clearTimeout(ST.t);ST=null;const dlg=$("#st");if(dlg&&dlg.open)dlg.close()}
+function storyOpen(t,i){const M=momsOf(t);if(!M.length)return;ST={M,i:Math.max(0,Math.min(i,M.length-1)),title:t.title||"Trip",t:0};$("#st").showModal();storyShow()}
 const musicOf=t=>(Array.isArray(t.music)?t.music:[]).filter(m=>m&&String(m.title||"").trim());
 const mq=m=>encodeURIComponent([m.title,m.artist].filter(Boolean).join(" "));
 function musicHTML(t){const M=musicOf(t);if(!M.length)return"";
@@ -534,7 +572,7 @@ function reviewsHTML(t,own){
 }
 function card(t,who){
   const stops=(t.stops||[]).filter(s=>s.place);
-  const cover=t.cover||(t.stops||[]).flatMap(s=>s.photos||[])[0],ck=(who||"me")+":"+t.id;CARD.set(ck,t);
+  const cover=t.cover||(momsOf(t)[0]||{}).photo||(t.stops||[]).flatMap(s=>s.photos||[])[0],ck=(who||"me")+":"+t.id;CARD.set(ck,t);
   return `<button class="card" data-open="${h(t.id)}" ${who?`data-owner="${h(who)}"`:""}>
     <div class="cover">${MAPS&&hasPins(t)?`<svg class="map" data-card="${h(ck)}" aria-label="Route map"></svg>${cover?`<img class="thumb" src="${src(cover)}" alt="" loading="lazy">`:""}`:cover?`<img src="${src(cover)}" alt="" loading="lazy">`:""}<span class="cn">${h((t.city?t.city+", ":"")+(t.country||"Somewhere"))}</span>${!who&&t.shared?'<span class="tag">Shared</span>':""}${who&&t.sample?'<span class="tag" style="background:var(--blue)">Sample</span>':""}</div>
     <div class="body"><h3>${h(t.title||"Untitled trip")}</h3>
@@ -676,12 +714,13 @@ function curTrip(){
 function vTrip(){
   const t=curTrip();if(!t){S.view=S.cur&&S.cur.o?"explore":"mine";return render()}
   const own=!S.cur.o,stops=(t.stops||[]).filter(s=>s.place||s.note||(s.photos||[]).length||s.ll);
-  const cover=t.cover||(t.stops||[]).flatMap(s=>s.photos||[])[0];
+  const cover=t.cover||(momsOf(t)[0]||{}).photo||(t.stops||[]).flatMap(s=>s.photos||[])[0];
   if(!S.vf||S.vf.id!==t.id)S.vf={id:t.id,f:null};
   const areas=areasOf(t),vf=S.vf.f=S.vf.f&&areas.find(a=>a.name===S.vf.f.name)||(!pinsOf(stops).length&&areas[0])||null;
   V.innerHTML=`<button class="ghost" data-go="${own?"mine":"explore"}" style="margin-bottom:14px">← Back</button>
   <section class="trip-top">${cover?`<img src="${src(cover)}" alt="">`:""}<div><span class="cn">${h((t.city?t.city+", ":"")+(t.country||"Somewhere"))}</span><h1>${h(t.title||"Untitled trip")}</h1>
   <p>${h(range(t))}${days(t)?` · ${days(t)} days`:""} · ${stops.length} stops${own?"":" · by "+h(whoName(S.cur.o))}${!own&&t.sample?" · Sample trip":""}</p>${ttags(t)}</div></section>
+  ${momsHTML(t)}
   <div class="layout"><div>
    <h2 style="font-size:30px;margin-bottom:18px">The route</h2>
    ${routeLinks(t,stops)}
@@ -773,6 +812,9 @@ function vEdit(){
     <div><label>Type of trip <span class="meta" style="font-weight:400">(choose as many as fit)</span></label><div class="cats">${Object.keys(TT).map(k=>`<button type="button" class="chip" data-tt="${k}" aria-pressed="${typesOf(d).includes(k)}">${TT[k][0]} ${TT[k][1]}</button>`).join("")}</div></div>
     <div><label>Cover photo</label><div class="ph">${d.cover?`<figure><img src="${src(d.cover)}" alt="Cover"><button type="button" data-rmcover aria-label="Remove cover">×</button></figure>`:canPhoto?`<label class="add">Add cover<input type="file" accept="image/*" data-cover></label>`:'<span class="meta">Photo upload needs edit access.</span>'}</div></div>
    </div>
+   <div class="box"><h2>Best moments</h2><p class="meta" style="margin:-6px 0 0">The photos you most want to remember from this trip. They show first on your trip page and open full screen like a story.</p>
+    <div id="momsEd" style="display:contents">${momsEd(d)}</div>
+   </div>
    <div class="box"><h2>Your route</h2><p class="meta" style="margin:-6px 0 0">Add the places you visited to each day. Use Up and Down to change the order or move a stop to another day. Pick a suggestion to fill in the place and its type. Each stop gets a Google Maps link.</p>
     <div id="routeEd" style="display:contents">${routeEd(d,canPhoto)}</div>
    </div>
@@ -813,6 +855,10 @@ document.addEventListener("click",async e=>{
     return setFriends(me.friends.concat(f.uid),"Added @"+v)}
   if(b.dataset.addb)return setFriends(myProf().friends.concat(b.dataset.addb),"Friend added");
   if(b.dataset.unf)return setFriends(myProf().friends.filter(u=>u!==b.dataset.unf),"Friend removed");
+  if(b.dataset.story){const t=curTrip();if(t)storyOpen(t,+b.dataset.story);return}
+  if(b.id==="stX")return storyClose();
+  if(b.id==="stPrev")return storyGo(-1);
+  if(b.id==="stNext")return storyGo(1);
   if("zoom" in b.dataset){$("#lbImg").src=b.src;$("#lb").showModal();return}
   if("edit" in b.dataset)return go("edit",S.cur.id);
   if(b.dataset.area){const t=curTrip();S.vf={id:t.id,f:areasOf(t)[+b.dataset.area]||null};if(+b.dataset.area<0)S.vf.f=null,S.vf.all=true;return vTrip()}
@@ -838,6 +884,8 @@ document.addEventListener("click",async e=>{
   if(b.id==="addStop"){const last=d.stops[d.stops.length-1];d.stops.push({id:uid(),day:last?Number(last.day)||1:1,place:"",note:"",photos:[]});if(!d.stops.slice(0,-1).some((x,j)=>j===S.act&&!x.ll))S.act=d.stops.length-1;vEdit();const all=document.querySelectorAll('[data-s="place"]');all[all.length-1].focus();return}
   if(b.dataset.rate){d.rating=d.rating==+b.dataset.rate?0:+b.dataset.rate;document.querySelectorAll("[data-rate]").forEach(x=>x.classList.toggle("on",+x.dataset.rate<=d.rating));return}
   if("rmcover" in b.dataset){d.cover="";return vEdit()}
+  if("rmo" in b.dataset){d.moments.splice(+b.closest(".med").dataset.moi,1);$("#momsEd").innerHTML=momsEd(d);return}
+  if(b.dataset.mvo){const i=+b.closest(".med").dataset.moi,j=i+(+b.dataset.mvo);if(j<0||j>=d.moments.length)return;[d.moments[i],d.moments[j]]=[d.moments[j],d.moments[i]];$("#momsEd").innerHTML=momsEd(d);return}
   if(b.id==="addMusic"){if(!Array.isArray(d.music))d.music=[];d.music.push({id:uid(),kind:"song",title:"",artist:"",note:""});$("#musicEd").innerHTML=musicEd(d);const el=document.querySelector(`.medit[data-mi="${d.music.length-1}"] [data-m="title"]`);if(el)el.focus();return}
   if("rmm" in b.dataset){d.music.splice(+b.closest(".medit").dataset.mi,1);$("#musicEd").innerHTML=musicEd(d);return}
   if(b.dataset.tt){const k=b.dataset.tt,L=typesOf(d);d.types=L.includes(k)?L.filter(x=>x!==k):L.concat(k);b.setAttribute("aria-pressed",d.types.includes(k));return}
@@ -867,6 +915,7 @@ document.addEventListener("input",e=>{
   if(el.dataset.k==="country"){clearTimeout(el._t);el._t=setTimeout(()=>{delete ZT.edit;S.focus=null;syncStops();drawEditMap();cityTyped()},350)}
   if(el.dataset.k==="city"){clearTimeout(el._t);el._t=setTimeout(cityTyped,350)}
   if(el.dataset.s==="place"){clearTimeout(el._sg);el._sg=setTimeout(()=>suggest(el),160)}
+  if(el.dataset.mo){const me=el.closest(".med");if(me&&d.moments&&d.moments[+me.dataset.moi])d.moments[+me.dataset.moi].caption=el.value;return}
   if(el.dataset.m){const me=el.closest(".medit");if(me&&d.music&&d.music[+me.dataset.mi]){d.music[+me.dataset.mi][el.dataset.m]=el.value;if(el.dataset.m==="kind")me.querySelector(".hd b").textContent=(el.value==="album"?"Album ":"Song ")+(+me.dataset.mi+1)}return}
   if(el.dataset.s){const i=+el.closest(".sedit").dataset.i;d.stops[i][el.dataset.s]=el.dataset.s==="day"?(el.value?Math.max(1,parseInt(el.value)||1):""):el.value}
 });
@@ -878,6 +927,7 @@ document.addEventListener("change",async e=>{
   if(el.type!=="file"||!el.files.length)return;
   const files=[...el.files];toast(`Adding ${files.length} photo${files.length>1?"s":""}…`);
   const out=[];for(const f of files){try{out.push(await resizeImg(f))}catch(err){toast(err&&err.message?String(err.message):"A photo could not be added")}}
+  if("moadd" in el.dataset){if(!Array.isArray(d.moments))d.moments=[];for(const ph of out)if(d.moments.length<15)d.moments.push({id:uid(),photo:ph,caption:""});const r=$("#momsEd");if(r&&S.view==="edit")r.innerHTML=momsEd(d);if(out.length)toast("Photos added");return}
   if("cover" in el.dataset){if(out[0])d.cover=out[0]}
   else{const i=+el.closest(".sedit").dataset.i;d.stops[i].photos.push(...out)}
   if(S.view==="edit")vEdit();if(out.length)toast("Photos added");
@@ -887,6 +937,7 @@ document.addEventListener("submit",async e=>{
   if(!d.country.trim()){toast("Pick a country first");$("#fC").focus();return}
   d.country=d.country.trim();d.city=(d.city||"").trim();const cc=findCity(d.country,d.city);if(cc){d.city=cc.name;d.cityLL=cc.ll}else delete d.cityLL;d.title=d.title.trim()||d.country+" trip";
   d.stops=d.stops.filter(s=>s.place.trim()||s.note.trim()||s.photos.length||s.ll);
+  d.moments=(Array.isArray(d.moments)?d.moments:[]).filter(m=>m&&m.photo).map(m=>({id:m.id||uid(),photo:m.photo,caption:String(m.caption||"").trim()})).slice(0,15);
   d.music=(Array.isArray(d.music)?d.music:[]).map(m=>({id:m.id||uid(),kind:m.kind==="album"?"album":"song",title:String(m.title||"").trim(),artist:String(m.artist||"").trim(),note:String(m.note||"").trim()})).filter(m=>m.title).slice(0,12);
   if(!d.stops.length)d.stops.push({id:uid(),day:1,place:"",note:"",photos:[]});
   d.stops=d.stops.map((x,j)=>[x,j]).sort((a,b)=>((+a[0].day||1e9)-(+b[0].day||1e9))||a[1]-b[1]).map(x=>x[0]);
@@ -897,6 +948,8 @@ document.addEventListener("submit",async e=>{
 $("#lb").addEventListener("click",()=>$("#lb").close());
 document.addEventListener("focusout",e=>{const el=e.target;if(el.dataset&&el.dataset.s==="place"){const box=el.parentNode.querySelector(".sug");setTimeout(()=>{if(box&&document.activeElement!==el)box.hidden=true},300)}});
 document.addEventListener("focusin",e=>{const el=e.target;if(el.dataset&&el.dataset.s==="place"&&el.value&&S.draft&&!S.draft.stops[+el.closest(".sedit").dataset.i].ll)suggest(el)});
+$("#st").addEventListener("close",()=>{if(ST){clearTimeout(ST.t);ST=null}});
+document.addEventListener("keydown",e=>{if(!ST)return;if(e.key==="ArrowRight")storyGo(1);else if(e.key==="ArrowLeft")storyGo(-1)});
 addEventListener("hashchange",()=>{const v=location.hash==="#explore"?"explore":"mine";if(S.view!=="edit"&&S.view!==v)go(v)});
 
 /* ---------- start ---------- */
