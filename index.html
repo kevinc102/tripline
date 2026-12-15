@@ -173,6 +173,8 @@ footer{max-width:1240px;margin:auto;padding:0 20px 28px;font-size:13px;color:var
 .auth h1{font-size:30px;margin:0 0 6px}.auth label{display:block;font-weight:600;margin:14px 0 6px}.auth input{width:100%}
 .auth .tabs{display:flex;gap:8px;margin:14px 0 4px}.auth .err{color:var(--accInk);font-weight:600;min-height:22px;margin:12px 0 0}
 @media(max-width:820px){.lmap{height:320px}}
+.dsec{display:grid;gap:12px;border-top:2px solid var(--line);padding-top:14px}.dsec:first-of-type{border-top:0;padding-top:0}
+.dhd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.dhd h3{margin:0;font-size:24px}
 </style>
 </head>
 <body>
@@ -656,7 +658,7 @@ function gmDir(t,st){const p=st.map(s=>gmP(t,s)).filter(Boolean);if(p.length<2)r
 function dayHead(t,stops,i){
   const d=String(stops[i].day||"");if(!d||(i&&String(stops[i-1].day||"")===d))return"";
   const ds=stops.filter(s=>String(s.day||"")===d),named=ds.filter(s=>gmP(t,s)),url=named.length>1?gmDir(t,named):named.length?gmS(t,named[0]):"";
-  return `<li class="dayhd"><h3>Day ${h(d)}</h3><span class="meta">${ds.length} ${ds.length===1?"stop":"stops"}</span>${url?`<a class="gbtn" target="_blank" rel="noopener" href="${h(url)}">Show Day ${h(d)} on Google Maps</a>`:""}</li>`;
+  return `<li class="dayhd"><h3>Day ${h(d)}</h3><span class="meta">${dayDate(t,d)?h(dayDate(t,d))+" · ":""}${ds.length} ${ds.length===1?"stop":"stops"}</span>${url?`<a class="gbtn" target="_blank" rel="noopener" href="${h(url)}">Show Day ${h(d)} on Google Maps</a>`:""}</li>`;
 }
 let LM=null;
 function drawLeaf(){
@@ -679,6 +681,29 @@ function routeLinks(t,stops){
 }
 const zbtns=`<div class="mapbtns"><button type="button" data-zm="1.8" aria-label="Zoom in">+</button><button type="button" data-zm="0.55" aria-label="Zoom out">−</button><button type="button" data-zm="0" aria-label="Reset map" style="font-size:15px">⟲</button></div>`;
 function drawTripMap(){const t=curTrip(),el=$("#tmap");if(!t||!el)return;const stops=(t.stops||[]).filter(s=>s.place||s.note||(s.photos||[]).length||s.ll);const f=S.vf&&S.vf.id===t.id?S.vf.f:null;drawMap(el,{country:t.country,stops,mode:"view",key:"view:"+t.id+":"+(f?f.name:""),focus:f})}
+const tripDays=d=>{const n=days(d);return n>0&&n<=90&&d.start<=d.end?n:0};
+function dayDate(t,n){if(!t.start||!n)return"";const[y,m,dd]=t.start.split("-").map(Number);if(!y)return"";return new Date(y,m-1,dd+Number(n)-1).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}
+const dayOf=(s,N)=>{const k=parseInt(s.day)||0;return k>=1&&k<=N?k:0};
+function stopCard(d,s,i,o,canPhoto){return `<div class="sedit" data-i="${i}"><div class="hd"><b>Stop ${o.n}</b>
+      <button type="button" class="ghost" data-mv="-1" aria-label="Move up" ${o.up?"":"disabled"}>↑ Up</button><button type="button" class="ghost" data-mv="1" aria-label="Move down" ${o.down?"":"disabled"}>↓ Down</button><button type="button" class="danger" data-rm aria-label="Remove stop">Remove</button></div>
+      <div class="row" style="grid-template-columns:${o.day?"90px ":""}minmax(0,1fr)">${o.day?`<div><label>Day</label><input type="number" min="1" inputmode="numeric" data-s="day" value="${h(s.day)}"></div>`:""}<div class="pf"><label>Place</label><input data-s="place" value="${h(s.place)}" placeholder="Type a place, e.g. a park or a station" autocomplete="off"><div class="sug" hidden></div></div></div>
+      <div><label>Type of place</label><div class="cats">${Object.keys(CATS).map(k=>`<button type="button" class="chip" data-cat="${k}" aria-pressed="${s.cat===k}" style="--cc:${CATS[k].c}">${ico(k)}${CATS[k].l}</button>`).join("")}</div></div>
+      <div><label>Your rating</label><div class="rate">${[1,2,3,4,5].map(n=>`<button type="button" data-sr="${n}" class="${n<=(s.rating||0)?"on":""}" aria-label="${n} star${n>1?"s":""}">★</button>`).join("")}</div></div>
+      <div><label>What happened here</label><textarea data-s="note" placeholder="What you saw, ate, felt…">${h(s.note)}</textarea></div>
+      <div class="ph">${(s.photos||[]).map((p,j)=>`<figure><img src="${src(p)}" alt=""><button type="button" data-rp="${j}" aria-label="Remove photo">×</button></figure>`).join("")}${canPhoto?`<label class="add">Add photos<input type="file" accept="image/*" multiple data-ph></label>`:""}</div>
+    </div>`}
+function routeEd(d,canPhoto){
+  const N=tripDays(d);
+  if(!N)return `<p class="note" style="margin:0">Set the first and last day above and each day of the trip gets its own section here.</p>`+d.stops.map((s,i)=>stopCard(d,s,i,{n:i+1,day:true,up:i>0,down:i<d.stops.length-1},canPhoto)).join("")+`<button type="button" id="addStop">+ Add a stop</button>\n`;
+  let out="";
+  for(let k=1;k<=N;k++){const L=d.stops.map((s,i)=>({s,i})).filter(x=>dayOf(x.s,N)===k);
+    out+=`<section class="dsec" data-day="${k}"><div class="dhd"><h3>Day ${k}</h3><span class="meta">${h(dayDate(d,k))}</span></div>
+     ${L.map((x,j)=>stopCard(d,x.s,x.i,{n:j+1,day:false,up:j>0||k>1,down:j<L.length-1||k<N},canPhoto)).join("")||'<p class="meta" style="margin:0">No stops on this day yet.</p>'}
+     <button type="button" data-addday="${k}">+ Add a stop to Day ${k}</button></section>`}
+  const R=d.stops.map((s,i)=>({s,i})).filter(x=>!dayOf(x.s,N));
+  if(R.length)out+=`<section class="dsec"><div class="dhd"><h3>Not on a trip day</h3><span class="meta">Set a day from 1 to ${N}</span></div>${R.map((x,j)=>stopCard(d,x.s,x.i,{n:j+1,day:true,up:false,down:false},canPhoto)).join("")}</section>`;
+  return out;
+}
 function vEdit(){
   const d=S.draft,canPhoto=true;
   V.innerHTML=`<button class="ghost" id="cancelEd" style="margin-bottom:14px">← Cancel</button>
@@ -691,16 +716,8 @@ function vEdit(){
     <div class="row"><div><label for="fS">First day</label><input id="fS" type="date" data-k="start" value="${h(d.start)}"></div><div><label for="fE">Last day</label><input id="fE" type="date" data-k="end" value="${h(d.end)}"></div></div>
     <div><label>Cover photo</label><div class="ph">${d.cover?`<figure><img src="${src(d.cover)}" alt="Cover"><button type="button" data-rmcover aria-label="Remove cover">×</button></figure>`:canPhoto?`<label class="add">Add cover<input type="file" accept="image/*" data-cover></label>`:'<span class="meta">Photo upload needs edit access.</span>'}</div></div>
    </div>
-   <div class="box"><h2>Your route</h2><p class="meta" style="margin:-6px 0 0">Add places in the order you visited them. Use Up and Down to change the order. Stops are grouped by day when you save. Pick a suggestion to fill in the place and its type. Each stop gets a Google Maps link.</p>
-    ${d.stops.map((s,i)=>`<div class="sedit" data-i="${i}"><div class="hd"><b>Stop ${i+1}</b>
-      <button type="button" class="ghost" data-mv="-1" aria-label="Move up" ${i?"":"disabled"}>↑ Up</button><button type="button" class="ghost" data-mv="1" aria-label="Move down" ${i<d.stops.length-1?"":"disabled"}>↓ Down</button><button type="button" class="danger" data-rm aria-label="Remove stop">Remove</button></div>
-      <div class="row" style="grid-template-columns:90px minmax(0,1fr)"><div><label>Day</label><input type="number" min="1" inputmode="numeric" data-s="day" value="${h(s.day)}"></div><div class="pf"><label>Place</label><input data-s="place" value="${h(s.place)}" placeholder="Type a place, e.g. a park or a station" autocomplete="off"><div class="sug" hidden></div></div></div>
-      <div><label>Type of place</label><div class="cats">${Object.keys(CATS).map(k=>`<button type="button" class="chip" data-cat="${k}" aria-pressed="${s.cat===k}" style="--cc:${CATS[k].c}">${ico(k)}${CATS[k].l}</button>`).join("")}</div></div>
-      <div><label>Your rating</label><div class="rate">${[1,2,3,4,5].map(n=>`<button type="button" data-sr="${n}" class="${n<=(s.rating||0)?"on":""}" aria-label="${n} star${n>1?"s":""}">★</button>`).join("")}</div></div>
-      <div><label>What happened here</label><textarea data-s="note" placeholder="What you saw, ate, felt…">${h(s.note)}</textarea></div>
-      <div class="ph">${(s.photos||[]).map((p,j)=>`<figure><img src="${src(p)}" alt=""><button type="button" data-rp="${j}" aria-label="Remove photo">×</button></figure>`).join("")}${canPhoto?`<label class="add">Add photos<input type="file" accept="image/*" multiple data-ph></label>`:""}</div>
-    </div>`).join("")}
-    <button type="button" id="addStop">+ Add a stop</button>
+   <div class="box"><h2>Your route</h2><p class="meta" style="margin:-6px 0 0">Add the places you visited to each day. Use Up and Down to change the order or move a stop to another day. Pick a suggestion to fill in the place and its type. Each stop gets a Google Maps link.</p>
+    <div id="routeEd" style="display:contents">${routeEd(d,canPhoto)}</div>
    </div>
    <div class="box"><h2>Memories</h2>
     <div><label for="fH">Highlights and story</label><textarea id="fH" data-k="story" style="min-height:120px" placeholder="The moments you never want to forget">${h(d.story)}</textarea></div>
@@ -748,12 +765,20 @@ document.addEventListener("click",async e=>{
   // editor
   if(b.id==="cancelEd"||b.id==="cancelEd2"){const ex=S.mine.some(t=>t.id===S.draft.id);S.draft=null;if(ex){S.view="trip";render()}else go("mine");return}
   const d=S.draft;if(!d)return;
+  if(b.dataset.addday){d.stops.push({id:uid(),day:+b.dataset.addday,place:"",note:"",photos:[]});vEdit();const el=document.querySelector(`.sedit[data-i="${d.stops.length-1}"] [data-s="place"]`);if(el)el.focus();return}
   if(b.id==="addStop"){const last=d.stops[d.stops.length-1];d.stops.push({id:uid(),day:last?Number(last.day)||1:1,place:"",note:"",photos:[]});if(!d.stops.slice(0,-1).some((x,j)=>j===S.act&&!x.ll))S.act=d.stops.length-1;vEdit();const all=document.querySelectorAll('[data-s="place"]');all[all.length-1].focus();return}
   if(b.dataset.rate){d.rating=d.rating==+b.dataset.rate?0:+b.dataset.rate;document.querySelectorAll("[data-rate]").forEach(x=>x.classList.toggle("on",+x.dataset.rate<=d.rating));return}
   if("rmcover" in b.dataset){d.cover="";return vEdit()}
   const se=b.closest(".sedit");if(!se)return;const i=+se.dataset.i;
   if("rm" in b.dataset){if(d.stops.length>1||await ask("Remove this stop?","","Remove")){d.stops.splice(i,1);S.act=Math.min(S.act,d.stops.length-1);if(!d.stops.length)d.stops.push({id:uid(),day:1,place:"",note:"",photos:[]});vEdit()}return}
-  if(b.dataset.mv){const j=i+(+b.dataset.mv);[d.stops[i],d.stops[j]]=[d.stops[j],d.stops[i]];if(S.act===i)S.act=j;else if(S.act===j)S.act=i;return vEdit()}
+  if(b.dataset.mv){const dir=+b.dataset.mv,N=tripDays(d);
+    if(!N){const j=i+dir;if(j<0||j>=d.stops.length)return;[d.stops[i],d.stops[j]]=[d.stops[j],d.stops[i]];return vEdit()}
+    const st=d.stops[i],k=dayOf(st,N);if(!k)return;const same=d.stops.map((x,j)=>j).filter(j=>dayOf(d.stops[j],N)===k),pos=same.indexOf(i),j=same[pos+dir];
+    if(j!==undefined){[d.stops[i],d.stops[j]]=[d.stops[j],d.stops[i]];return vEdit()}
+    const nk=k+dir;if(nk<1||nk>N)return;d.stops.splice(i,1);st.day=nk;
+    const tgt=d.stops.map((x,j)=>j).filter(j=>dayOf(d.stops[j],N)===nk);
+    if(dir<0)d.stops.splice(tgt.length?tgt[tgt.length-1]+1:Math.min(i,d.stops.length),0,st);else d.stops.splice(tgt.length?tgt[0]:Math.min(i,d.stops.length),0,st);
+    toast(`Moved to Day ${nk}`);return vEdit()}
   if(b.dataset.sg){const inp=se.querySelector('[data-s="place"]'),r=inp._res&&inp._res[+b.dataset.sg],st=d.stops[i];if(!r)return;
     st.place=r.n;inp.value=r.n;st.ll=[+r.ll[0].toFixed(4),+r.ll[1].toFixed(4)];if(r.cat){st.cat=r.cat;se.querySelectorAll("[data-cat]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.cat===st.cat))}
     S.act=i;if(r.city||!S.focus||d3.geoDistance(S.focus.ll,st.ll)>16/6371)S.focus={name:r.n,ll:st.ll};delete ZT.edit;
@@ -774,6 +799,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",async e=>{
   const el=e.target,d=S.draft;if(!d)return;
+  if(el.dataset.k==="start"||el.dataset.k==="end"){d[el.dataset.k]=el.value;const r=$("#routeEd");if(r)r.innerHTML=routeEd(d,true);return}
   if(el.dataset.s==="place"){const i=+el.closest(".sedit").dataset.i,s=d.stops[i],c=findCity(d.country,s.place);
     if(c){S.act=i;if(!s.ll){s.ll=c.ll.slice();0}S.focus=c;delete ZT.edit;syncStops();drawEditMap()}else if(i===S.act)syncStops();return}
   if(el.type!=="file"||!el.files.length)return;
