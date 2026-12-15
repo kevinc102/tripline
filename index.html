@@ -175,6 +175,8 @@ footer{max-width:1240px;margin:auto;padding:0 20px 28px;font-size:13px;color:var
 @media(max-width:820px){.lmap{height:320px}}
 .dsec{display:grid;gap:12px;border-top:2px solid var(--line);padding-top:14px}.dsec:first-of-type{border-top:0;padding-top:0}
 .dhd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.dhd h3{margin:0;font-size:24px}
+.ttags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}.ttags span{font-size:13px;font-weight:500;background:var(--sky);color:var(--ink);border-radius:99px;padding:3px 10px;white-space:nowrap}
+.trip-top .ttags span{background:rgba(255,255,255,.18);color:#fff}
 </style>
 </head>
 <body>
@@ -490,13 +492,16 @@ function render(){
   if(S.view==="trip")return vTrip();
   if(S.view==="edit")return vEdit();
 }
+const TT={sight:["🏛","Sightseeing"],rest:["🌿","Healing and rest"],food:["🍜","Food trip"],couple:["💕","With my love"],family:["👨‍👩‍👧","Family"],friends:["🙌","Friends"],solo:["🎒","Solo"],active:["🧗","Adventure"],nature:["🏞","Nature"],culture:["🎎","Culture and history"],shop:["🛍","Shopping"],city:["🌆","City break"]};
+const typesOf=t=>(Array.isArray(t.types)?t.types:[]).filter(k=>TT[k]);
+const ttags=t=>typesOf(t).length?`<div class="ttags">${typesOf(t).map(k=>`<span>${TT[k][0]} ${TT[k][1]}</span>`).join("")}</div>`:"";
 function card(t,who){
   const stops=(t.stops||[]).filter(s=>s.place);
   const cover=t.cover||(t.stops||[]).flatMap(s=>s.photos||[])[0],ck=(who||"me")+":"+t.id;CARD.set(ck,t);
   return `<button class="card" data-open="${h(t.id)}" ${who?`data-owner="${h(who)}"`:""}>
     <div class="cover">${MAPS&&hasPins(t)?`<svg class="map" data-card="${h(ck)}" aria-label="Route map"></svg>${cover?`<img class="thumb" src="${src(cover)}" alt="" loading="lazy">`:""}`:cover?`<img src="${src(cover)}" alt="" loading="lazy">`:""}<span class="cn">${h((t.city?t.city+", ":"")+(t.country||"Somewhere"))}</span>${!who&&t.shared?'<span class="tag">Shared</span>':""}</div>
     <div class="body"><h3>${h(t.title||"Untitled trip")}</h3>
-    <div class="meta">${who?h(whoName(who))+" · ":""}${h(range(t))}</div>
+    <div class="meta">${who?h(whoName(who))+" · ":""}${h(range(t))}</div>${ttags(t)}
     <div class="mini">${stops.slice(0,4).map((s,i)=>`${i?"<span>→</span>":""}<i></i><em>${h(s.place)}</em>`).join("")}${stops.length>4?`<span>+${stops.length-4}</span>`:""}</div></div></button>`;
 }
 function vAuth(){
@@ -597,7 +602,8 @@ function allShared(){return S.shared.flatMap(d=>(d.trips||[]).map(t=>({t,o:d.own
 function vExplore(){
   const A=allShared(),ctry=[...new Set(A.map(x=>x.t.country).filter(Boolean))].sort(),q=S.xq.toLowerCase();
   const fr=myProf().friends,wf=x=>S.xwho==="all"||(S.xwho==="friends"?fr.includes(x.o):x.o===S.xwho);
-  const list=A.filter(x=>wf(x)&&(!S.xfilter||x.t.country===S.xfilter)&&(!q||JSON.stringify([x.t.title,x.t.country,(x.t.stops||[]).map(s=>s.place)]).toLowerCase().includes(q))).sort((a,b)=>(q?(String(b.t.country||"").toLowerCase().includes(q)?1:0)-(String(a.t.country||"").toLowerCase().includes(q)?1:0):0)||(b.t.updated||0)-(a.t.updated||0));
+  const tys=Object.keys(TT).filter(k=>A.some(x=>typesOf(x.t).includes(k)));if(S.xtype&&!tys.includes(S.xtype))S.xtype="";
+  const list=A.filter(x=>wf(x)&&(!S.xfilter||x.t.country===S.xfilter)&&(!S.xtype||typesOf(x.t).includes(S.xtype))&&(!q||JSON.stringify([x.t.title,x.t.country,typesOf(x.t).map(k=>TT[k][1]),(x.t.stops||[]).map(s=>s.place)]).toLowerCase().includes(q))).sort((a,b)=>(q?(String(b.t.country||"").toLowerCase().includes(q)?1:0)-(String(a.t.country||"").toLowerCase().includes(q)?1:0):0)||(b.t.updated||0)-(a.t.updated||0));
   const inC=q?list.filter(x=>String(x.t.country||"").toLowerCase().includes(q)).length:0,cn=q&&ctry.find(c=>c.toLowerCase()===q)||S.xq.trim();
   const summary=q?(list.length?`${inC?`${inC} ${inC===1?"trip":"trips"} in ${h(cn)}`:""}${inC&&list.length>inC?" and ":""}${list.length>inC?`${list.length-inC} more that mention “${h(S.xq.trim())}”`:""}`:`No shared trips for “${h(S.xq.trim())}” yet. Be the first to share one.`):"";
   V.innerHTML=`<h1 style="font-size:clamp(32px,5vw,46px);margin:6px 0 8px">Routes other travellers took</h1>
@@ -608,6 +614,7 @@ function vExplore(){
    ${summary?`<p class="meta" id="xsum" style="margin:0 0 12px;font-weight:600">${summary}</p>`:""}
    <div class="chips" style="margin-bottom:8px">${[["all","Everyone"],["friends","My friends"]].concat(S.xwho!=="all"&&S.xwho!=="friends"?[[S.xwho,whoName(S.xwho)]]:[]).map(([k,l])=>`<button class="chip" data-xw="${h(k)}" aria-pressed="${S.xwho===k}">${h(l)}</button>`).join("")}</div>
    <div class="chips">${["",...ctry].map(c=>`<button class="chip" data-xf="${h(c)}" aria-pressed="${S.xfilter===c}">${c?h(c):"All countries"}</button>`).join("")}</div>
+   ${tys.length?`<div class="chips" style="margin-top:8px">${[""].concat(tys).map(k=>`<button class="chip" data-xt="${k}" aria-pressed="${(S.xtype||"")===k}">${k?TT[k][0]+" "+TT[k][1]:"All types"}</button>`).join("")}</div>`:""}
    <div class="grid">${list.map(x=>card(x.t,x.o)).join("")||(q?"":'<p class="meta">No shared trips match.</p>')}</div>`
    :`<div class="empty"><h2>No shared trips yet</h2><p>Open one of your trips and switch on “Share this trip” to be the first.</p><button class="pri" data-go="mine">Go to my trips</button></div>`}`;
   drawCards();
@@ -631,7 +638,7 @@ function vTrip(){
   const areas=areasOf(t),vf=S.vf.f=S.vf.f&&areas.find(a=>a.name===S.vf.f.name)||(!pinsOf(stops).length&&areas[0])||null;
   V.innerHTML=`<button class="ghost" data-go="${own?"mine":"explore"}" style="margin-bottom:14px">← Back</button>
   <section class="trip-top">${cover?`<img src="${src(cover)}" alt="">`:""}<div><span class="cn">${h((t.city?t.city+", ":"")+(t.country||"Somewhere"))}</span><h1>${h(t.title||"Untitled trip")}</h1>
-  <p>${h(range(t))}${days(t)?` · ${days(t)} days`:""} · ${stops.length} stops${own?"":" · by "+h(whoName(S.cur.o))}</p></div></section>
+  <p>${h(range(t))}${days(t)?` · ${days(t)} days`:""} · ${stops.length} stops${own?"":" · by "+h(whoName(S.cur.o))}</p>${ttags(t)}</div></section>
   <div class="layout"><div>
    <h2 style="font-size:30px;margin-bottom:18px">The route</h2>
    ${routeLinks(t,stops)}
@@ -718,6 +725,7 @@ function vEdit(){
     <div><label for="fCity">City (optional)</label><input id="fCity" list="citylist" data-k="city" value="${h(d.city||"")}" placeholder="e.g. Kyoto"></div>
     <div><label for="fT">Trip name</label><input id="fT" data-k="title" value="${h(d.title)}" placeholder="e.g. Autumn in Kyoto"></div></div>
     <div class="row"><div><label for="fS">First day</label><input id="fS" type="date" data-k="start" value="${h(d.start)}"></div><div><label for="fE">Last day</label><input id="fE" type="date" data-k="end" value="${h(d.end)}"></div></div>
+    <div><label>Type of trip <span class="meta" style="font-weight:400">(choose as many as fit)</span></label><div class="cats">${Object.keys(TT).map(k=>`<button type="button" class="chip" data-tt="${k}" aria-pressed="${typesOf(d).includes(k)}">${TT[k][0]} ${TT[k][1]}</button>`).join("")}</div></div>
     <div><label>Cover photo</label><div class="ph">${d.cover?`<figure><img src="${src(d.cover)}" alt="Cover"><button type="button" data-rmcover aria-label="Remove cover">×</button></figure>`:canPhoto?`<label class="add">Add cover<input type="file" accept="image/*" data-cover></label>`:'<span class="meta">Photo upload needs edit access.</span>'}</div></div>
    </div>
    <div class="box"><h2>Your route</h2><p class="meta" style="margin:-6px 0 0">Add the places you visited to each day. Use Up and Down to change the order or move a stop to another day. Pick a suggestion to fill in the place and its type. Each stop gets a Google Maps link.</p>
@@ -742,6 +750,7 @@ document.addEventListener("click",async e=>{
   if("f" in b.dataset){S.filter=b.dataset.f;return vMine()}
   if("xf" in b.dataset){S.xfilter=b.dataset.xf;return vExplore()}
   if(b.dataset.xw){S.xwho=b.dataset.xw;return vExplore()}
+  if("xt" in b.dataset){S.xtype=b.dataset.xt;return vExplore()}
   if("pc" in b.dataset){S.pc=b.dataset.pc;return vPlaces()}
   if("pk" in b.dataset){S.pcat=b.dataset.pk;return vPlaces()}
   if(b.dataset.who){S.xwho=b.dataset.who;S.xfilter="";S.xq="";return go("explore")}
@@ -773,6 +782,7 @@ document.addEventListener("click",async e=>{
   if(b.id==="addStop"){const last=d.stops[d.stops.length-1];d.stops.push({id:uid(),day:last?Number(last.day)||1:1,place:"",note:"",photos:[]});if(!d.stops.slice(0,-1).some((x,j)=>j===S.act&&!x.ll))S.act=d.stops.length-1;vEdit();const all=document.querySelectorAll('[data-s="place"]');all[all.length-1].focus();return}
   if(b.dataset.rate){d.rating=d.rating==+b.dataset.rate?0:+b.dataset.rate;document.querySelectorAll("[data-rate]").forEach(x=>x.classList.toggle("on",+x.dataset.rate<=d.rating));return}
   if("rmcover" in b.dataset){d.cover="";return vEdit()}
+  if(b.dataset.tt){const k=b.dataset.tt,L=typesOf(d);d.types=L.includes(k)?L.filter(x=>x!==k):L.concat(k);b.setAttribute("aria-pressed",d.types.includes(k));return}
   const se=b.closest(".sedit");if(!se)return;const i=+se.dataset.i;
   if("rm" in b.dataset){if(d.stops.length>1||await ask("Remove this stop?","","Remove")){d.stops.splice(i,1);S.act=Math.min(S.act,d.stops.length-1);if(!d.stops.length)d.stops.push({id:uid(),day:1,place:"",note:"",photos:[]});vEdit()}return}
   if(b.dataset.mv){const dir=+b.dataset.mv,N=tripDays(d);
