@@ -180,6 +180,11 @@ footer{max-width:1240px;margin:auto;padding:0 20px 28px;font-size:13px;color:var
 .rvb{font-size:14px;margin:6px 0 2px;color:var(--mute)}.rvb b{color:var(--accInk)}
 .rvform{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
 .rv{border-top:1px solid var(--line);padding:12px 0}.rv>div{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.rv p{margin:6px 0 0;white-space:pre-wrap}
+.snd{display:grid;gap:12px}.trk{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:12px}.trk .nt{font-size:22px;line-height:1.2}
+.trk b{display:block}.trk small{display:block;color:var(--mute)}.trk p{margin:6px 0 0;font-style:italic}.lst{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:14px;color:var(--mute)}
+.lst a{color:var(--accInk);font-weight:600;min-height:32px;display:inline-flex;align-items:center}.ttags .mu{background:var(--blue);color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.medit select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;font:inherit}
+@media(max-width:620px){.medit .row{grid-template-columns:minmax(0,1fr)!important}}
 </style>
 </head>
 <body>
@@ -497,7 +502,18 @@ function render(){
 }
 const TT={sight:["🏛","Sightseeing"],rest:["🌿","Healing and rest"],food:["🍜","Food trip"],couple:["💕","With my love"],family:["👨‍👩‍👧","Family"],friends:["🙌","Friends"],solo:["🎒","Solo"],active:["🧗","Adventure"],nature:["🏞","Nature"],culture:["🎎","Culture and history"],shop:["🛍","Shopping"],city:["🌆","City break"]};
 const typesOf=t=>(Array.isArray(t.types)?t.types:[]).filter(k=>TT[k]);
-const ttags=t=>typesOf(t).length?`<div class="ttags">${typesOf(t).map(k=>`<span>${TT[k][0]} ${TT[k][1]}</span>`).join("")}</div>`:"";
+const ttags=(t,mus)=>{const n=mus?musicOf(t).length:0;return typesOf(t).length||n?`<div class="ttags">${typesOf(t).map(k=>`<span>${TT[k][0]} ${TT[k][1]}</span>`).join("")}${n?`<span class="mu">🎵 ${n===1?h(musicOf(t)[0].title):n+" tracks"}</span>`:""}</div>`:""};
+const musicOf=t=>(Array.isArray(t.music)?t.music:[]).filter(m=>m&&String(m.title||"").trim());
+const mq=m=>encodeURIComponent([m.title,m.artist].filter(Boolean).join(" "));
+function musicHTML(t){const M=musicOf(t);if(!M.length)return"";
+  return `<div class="snd"><h2>Trip soundtrack</h2><p class="meta" style="margin:-6px 0 0">What to listen to on this trip</p>${M.map(m=>`<div class="trk"><span class="nt" aria-hidden="true">${m.kind==="album"?"💿":"🎵"}</span><div><b>${h(m.title)}</b><small>${h([m.kind==="album"?"Album":"Song",m.artist].filter(Boolean).join(" · "))}</small>${m.note?`<p>${h(m.note)}</p>`:""}
+   <div class="lst">Listen on <a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${mq(m)}">YouTube</a><a target="_blank" rel="noopener" href="https://open.spotify.com/search/${mq(m)}">Spotify</a><a target="_blank" rel="noopener" href="https://music.apple.com/search?term=${mq(m)}">Apple Music</a></div></div></div>`).join("")}</div>`}
+function musicEd(d){const M=Array.isArray(d.music)?d.music:[];
+  return M.map((m,i)=>`<div class="sedit medit" data-mi="${i}" style="border-color:var(--blue)"><div class="hd"><b>${m.kind==="album"?"Album":"Song"} ${i+1}</b><button type="button" class="danger" data-rmm aria-label="Remove">Remove</button></div>
+    <div class="row" style="grid-template-columns:120px minmax(0,1fr) minmax(0,1fr)"><div><label>Type</label><select data-m="kind"><option value="song" ${m.kind!=="album"?"selected":""}>Song</option><option value="album" ${m.kind==="album"?"selected":""}>Album</option></select></div>
+    <div><label>Title</label><input data-m="title" value="${h(m.title||"")}" maxlength="120" placeholder="Song or album name"></div><div><label>Artist</label><input data-m="artist" value="${h(m.artist||"")}" maxlength="120" placeholder="Who it's by"></div></div>
+    <div><label>Why it fits this trip (optional)</label><input data-m="note" value="${h(m.note||"")}" maxlength="200" placeholder="e.g. Played it on every train ride"></div></div>`).join("")
+   +(M.length<12?`<button type="button" id="addMusic">+ Add a song or album</button>`:'<p class="meta" style="margin:0">You can add up to 12.</p>')}
 S.rev={};S.revOK=false;S.rvDraft=null;
 const revs=id=>S.rev[id]||[];
 function revStat(id){const L=revs(id),n=L.length,sum=L.reduce((a,r)=>a+r.rating,0);return{n,avg:n?sum/n:0,score:(3.5*3+sum)/(3+n)}}
@@ -522,7 +538,7 @@ function card(t,who){
   return `<button class="card" data-open="${h(t.id)}" ${who?`data-owner="${h(who)}"`:""}>
     <div class="cover">${MAPS&&hasPins(t)?`<svg class="map" data-card="${h(ck)}" aria-label="Route map"></svg>${cover?`<img class="thumb" src="${src(cover)}" alt="" loading="lazy">`:""}`:cover?`<img src="${src(cover)}" alt="" loading="lazy">`:""}<span class="cn">${h((t.city?t.city+", ":"")+(t.country||"Somewhere"))}</span>${!who&&t.shared?'<span class="tag">Shared</span>':""}${who&&t.sample?'<span class="tag" style="background:var(--blue)">Sample</span>':""}</div>
     <div class="body"><h3>${h(t.title||"Untitled trip")}</h3>
-    <div class="meta">${who?h(whoName(who))+" · ":""}${h(range(t))}</div>${t.shared?revBadge(t.id):""}${ttags(t)}
+    <div class="meta">${who?h(whoName(who))+" · ":""}${h(range(t))}</div>${t.shared?revBadge(t.id):""}${ttags(t,true)}
     <div class="mini">${stops.slice(0,4).map((s,i)=>`${i?"<span>→</span>":""}<i></i><em>${h(s.place)}</em>`).join("")}${stops.length>4?`<span>+${stops.length-4}</span>`:""}</div></div></button>`;
 }
 function vAuth(){
@@ -677,6 +693,7 @@ function vTrip(){
   </div><aside class="side">
    ${t.rating?`<div class="stars" aria-label="${t.rating} out of 5">${"★".repeat(t.rating)}${"☆".repeat(5-t.rating)}</div>`:""}
    ${t.story?`<div><h2>Highlights</h2><div class="story">${h(t.story)}</div></div>`:""}
+   ${musicHTML(t)}
    ${own?`<div class="toggle"><div><b>Share this trip</b><small>${t.shared?"Others can see this route":"Only you can see it"}</small></div><button class="sw" role="switch" aria-checked="${!!t.shared}" aria-label="Share this trip" id="shareSw"></button></div>`:""}
    <div class="actions">${own?`<button class="pri" data-edit>Edit trip</button>`:`<button class="pri" id="saveCopy">Save route as my plan</button>`}<button class="ghost" id="copyTxt">Copy route as text</button>${own?`<button class="danger" id="delT">Delete</button>`:""}</div>
    ${S.mode==="local"&&own?'<p class="note">Sharing works once Tripline is connected to its database.</p>':""}
@@ -759,6 +776,9 @@ function vEdit(){
    <div class="box"><h2>Your route</h2><p class="meta" style="margin:-6px 0 0">Add the places you visited to each day. Use Up and Down to change the order or move a stop to another day. Pick a suggestion to fill in the place and its type. Each stop gets a Google Maps link.</p>
     <div id="routeEd" style="display:contents">${routeEd(d,canPhoto)}</div>
    </div>
+   <div class="box"><h2>Trip soundtrack</h2><p class="meta" style="margin:-6px 0 0">Songs or albums you listened to on this trip, or that you'd recommend for it. People who open your trip get links to listen.</p>
+    <div id="musicEd" style="display:contents">${musicEd(d)}</div>
+   </div>
    <div class="box"><h2>Memories</h2>
     <div><label for="fH">Highlights and story</label><textarea id="fH" data-k="story" style="min-height:120px" placeholder="The moments you never want to forget">${h(d.story)}</textarea></div>
     <div><label>How was it?</label><div class="rate">${[1,2,3,4,5].map(n=>`<button type="button" data-rate="${n}" class="${n<=d.rating?"on":""}" aria-label="${n} stars">★</button>`).join("")}</div></div>
@@ -818,6 +838,8 @@ document.addEventListener("click",async e=>{
   if(b.id==="addStop"){const last=d.stops[d.stops.length-1];d.stops.push({id:uid(),day:last?Number(last.day)||1:1,place:"",note:"",photos:[]});if(!d.stops.slice(0,-1).some((x,j)=>j===S.act&&!x.ll))S.act=d.stops.length-1;vEdit();const all=document.querySelectorAll('[data-s="place"]');all[all.length-1].focus();return}
   if(b.dataset.rate){d.rating=d.rating==+b.dataset.rate?0:+b.dataset.rate;document.querySelectorAll("[data-rate]").forEach(x=>x.classList.toggle("on",+x.dataset.rate<=d.rating));return}
   if("rmcover" in b.dataset){d.cover="";return vEdit()}
+  if(b.id==="addMusic"){if(!Array.isArray(d.music))d.music=[];d.music.push({id:uid(),kind:"song",title:"",artist:"",note:""});$("#musicEd").innerHTML=musicEd(d);const el=document.querySelector(`.medit[data-mi="${d.music.length-1}"] [data-m="title"]`);if(el)el.focus();return}
+  if("rmm" in b.dataset){d.music.splice(+b.closest(".medit").dataset.mi,1);$("#musicEd").innerHTML=musicEd(d);return}
   if(b.dataset.tt){const k=b.dataset.tt,L=typesOf(d);d.types=L.includes(k)?L.filter(x=>x!==k):L.concat(k);b.setAttribute("aria-pressed",d.types.includes(k));return}
   const se=b.closest(".sedit");if(!se)return;const i=+se.dataset.i;
   if("rm" in b.dataset){if(d.stops.length>1||await ask("Remove this stop?","","Remove")){d.stops.splice(i,1);S.act=Math.min(S.act,d.stops.length-1);if(!d.stops.length)d.stops.push({id:uid(),day:1,place:"",note:"",photos:[]});vEdit()}return}
@@ -845,6 +867,7 @@ document.addEventListener("input",e=>{
   if(el.dataset.k==="country"){clearTimeout(el._t);el._t=setTimeout(()=>{delete ZT.edit;S.focus=null;syncStops();drawEditMap();cityTyped()},350)}
   if(el.dataset.k==="city"){clearTimeout(el._t);el._t=setTimeout(cityTyped,350)}
   if(el.dataset.s==="place"){clearTimeout(el._sg);el._sg=setTimeout(()=>suggest(el),160)}
+  if(el.dataset.m){const me=el.closest(".medit");if(me&&d.music&&d.music[+me.dataset.mi]){d.music[+me.dataset.mi][el.dataset.m]=el.value;if(el.dataset.m==="kind")me.querySelector(".hd b").textContent=(el.value==="album"?"Album ":"Song ")+(+me.dataset.mi+1)}return}
   if(el.dataset.s){const i=+el.closest(".sedit").dataset.i;d.stops[i][el.dataset.s]=el.dataset.s==="day"?(el.value?Math.max(1,parseInt(el.value)||1):""):el.value}
 });
 document.addEventListener("change",async e=>{
@@ -864,6 +887,7 @@ document.addEventListener("submit",async e=>{
   if(!d.country.trim()){toast("Pick a country first");$("#fC").focus();return}
   d.country=d.country.trim();d.city=(d.city||"").trim();const cc=findCity(d.country,d.city);if(cc){d.city=cc.name;d.cityLL=cc.ll}else delete d.cityLL;d.title=d.title.trim()||d.country+" trip";
   d.stops=d.stops.filter(s=>s.place.trim()||s.note.trim()||s.photos.length||s.ll);
+  d.music=(Array.isArray(d.music)?d.music:[]).map(m=>({id:m.id||uid(),kind:m.kind==="album"?"album":"song",title:String(m.title||"").trim(),artist:String(m.artist||"").trim(),note:String(m.note||"").trim()})).filter(m=>m.title).slice(0,12);
   if(!d.stops.length)d.stops.push({id:uid(),day:1,place:"",note:"",photos:[]});
   d.stops=d.stops.map((x,j)=>[x,j]).sort((a,b)=>((+a[0].day||1e9)-(+b[0].day||1e9))||a[1]-b[1]).map(x=>x[0]);
   const btn=$("#saveBtn");btn.disabled=true;btn.textContent="Saving…";
