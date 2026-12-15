@@ -597,14 +597,18 @@ function allShared(){return S.shared.flatMap(d=>(d.trips||[]).map(t=>({t,o:d.own
 function vExplore(){
   const A=allShared(),ctry=[...new Set(A.map(x=>x.t.country).filter(Boolean))].sort(),q=S.xq.toLowerCase();
   const fr=myProf().friends,wf=x=>S.xwho==="all"||(S.xwho==="friends"?fr.includes(x.o):x.o===S.xwho);
-  const list=A.filter(x=>wf(x)&&(!S.xfilter||x.t.country===S.xfilter)&&(!q||JSON.stringify([x.t.title,x.t.country,(x.t.stops||[]).map(s=>s.place)]).toLowerCase().includes(q))).sort((a,b)=>(b.t.updated||0)-(a.t.updated||0));
+  const list=A.filter(x=>wf(x)&&(!S.xfilter||x.t.country===S.xfilter)&&(!q||JSON.stringify([x.t.title,x.t.country,(x.t.stops||[]).map(s=>s.place)]).toLowerCase().includes(q))).sort((a,b)=>(q?(String(b.t.country||"").toLowerCase().includes(q)?1:0)-(String(a.t.country||"").toLowerCase().includes(q)?1:0):0)||(b.t.updated||0)-(a.t.updated||0));
+  const inC=q?list.filter(x=>String(x.t.country||"").toLowerCase().includes(q)).length:0,cn=q&&ctry.find(c=>c.toLowerCase()===q)||S.xq.trim();
+  const summary=q?(list.length?`${inC?`${inC} ${inC===1?"trip":"trips"} in ${h(cn)}`:""}${inC&&list.length>inC?" and ":""}${list.length>inC?`${list.length-inC} more that mention “${h(S.xq.trim())}”`:""}`:`No shared trips for “${h(S.xq.trim())}” yet. Be the first to share one.`):"";
   V.innerHTML=`<h1 style="font-size:clamp(32px,5vw,46px);margin:6px 0 8px">Routes other travellers took</h1>
    <p class="meta" style="margin:0 0 18px">Open a trip to follow it stop by stop, or save its route as a plan for your own journey.</p>
    ${S.mode==="local"?`<div class="empty"><h2>Sharing isn't set up yet</h2><p>This copy of Tripline isn't connected to its database, so trips stay on this device.</p></div>`:
-   A.length?`<div class="tools"><input id="xq" type="search" placeholder="Search a country or place" value="${h(S.xq)}" aria-label="Search shared trips"></div>
+   A.length?`<label for="xq" style="display:block;font-weight:600;margin-bottom:6px">Search trips by country</label>
+   <div class="tools"><input id="xq" type="search" list="countries" placeholder="Type a country, e.g. Japan" value="${h(S.xq)}" autocapitalize="words" style="font-size:18px;min-height:52px"></div>
+   ${summary?`<p class="meta" id="xsum" style="margin:0 0 12px;font-weight:600">${summary}</p>`:""}
    <div class="chips" style="margin-bottom:8px">${[["all","Everyone"],["friends","My friends"]].concat(S.xwho!=="all"&&S.xwho!=="friends"?[[S.xwho,whoName(S.xwho)]]:[]).map(([k,l])=>`<button class="chip" data-xw="${h(k)}" aria-pressed="${S.xwho===k}">${h(l)}</button>`).join("")}</div>
    <div class="chips">${["",...ctry].map(c=>`<button class="chip" data-xf="${h(c)}" aria-pressed="${S.xfilter===c}">${c?h(c):"All countries"}</button>`).join("")}</div>
-   <div class="grid">${list.map(x=>card(x.t,x.o)).join("")||'<p class="meta">No shared trips match.</p>'}</div>`
+   <div class="grid">${list.map(x=>card(x.t,x.o)).join("")||(q?"":'<p class="meta">No shared trips match.</p>')}</div>`
    :`<div class="empty"><h2>No shared trips yet</h2><p>Open one of your trips and switch on “Share this trip” to be the first.</p><button class="pri" data-go="mine">Go to my trips</button></div>`}`;
   drawCards();
   const qi=$("#xq");if(qi)qi.oninput=e=>{S.xq=e.target.value;const k=S.xq;clearTimeout(qi._t);qi._t=setTimeout(()=>{vExplore();const n=$("#xq");n.focus();n.setSelectionRange(k.length,k.length)},250)};
