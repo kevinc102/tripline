@@ -514,7 +514,7 @@ function reviewsHTML(t,own){
    :`<div class="rvform"><b>${mine?"Your review":"Rate this trip"}</b><div class="rate">${[1,2,3,4,5].map(n=>`<button type="button" data-rv="${n}" class="${n<=d.rating?"on":""}" aria-label="${n} star${n>1?"s":""}">★</button>`).join("")}</div>
      <textarea id="rvBody" maxlength="1000" placeholder="Was the route useful? What would you tell someone following it?">${h(d.body)}</textarea>
      <div class="actions"><button class="pri" id="rvPost">${mine?"Update review":"Post review"}</button>${mine?'<button class="danger" id="rvDel">Delete my review</button>':""}</div></div>`}
-   ${L.map(x=>`<div class="rv"><div><b>${h(whoName(x.author))}</b><span class="stars" style="font-size:16px" aria-label="${x.rating} out of 5">${starsTxt(x.rating)}</span><span class="meta">${h(fmtD(String(x.created_at).slice(0,10)))}</span></div>${x.body?`<p>${h(x.body)}</p>`:""}</div>`).join("")}</section>`;
+   ${L.map(x=>`<div class="rv"><div><b>${h(whoName(x.author))}</b>${String(x.author).startsWith("d0000000-0000-4000-8000-")?'<span style="background:var(--blue);color:#fff;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:600">Sample</span>':""}<span class="stars" style="font-size:16px" aria-label="${x.rating} out of 5">${starsTxt(x.rating)}</span><span class="meta">${h(fmtD(String(x.created_at).slice(0,10)))}</span></div>${x.body?`<p>${h(x.body)}</p>`:""}</div>`).join("")}</section>`;
 }
 function card(t,who){
   const stops=(t.stops||[]).filter(s=>s.place);
