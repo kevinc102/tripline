@@ -610,16 +610,21 @@ function vExplore(){
    <p class="meta" style="margin:0 0 18px">Open a trip to follow it stop by stop, or save its route as a plan for your own journey.</p>
    ${S.mode==="local"?`<div class="empty"><h2>Sharing isn't set up yet</h2><p>This copy of Tripline isn't connected to its database, so trips stay on this device.</p></div>`:
    `<label for="xq" style="display:block;font-weight:600;margin-bottom:6px">Search trips by country</label>
-   <div class="tools"><input id="xq" type="search" list="countries" placeholder="Type a country, e.g. Japan" value="${h(S.xq)}" autocapitalize="words" style="font-size:18px;min-height:52px"></div>
+   <div class="tools pf"><input id="xq" type="search" placeholder="Type or pick a country, e.g. Japan" value="${h(S.xq)}" autocapitalize="words" autocomplete="off" style="font-size:18px;min-height:52px"><div class="sug" id="xcs" hidden style="max-height:320px;overflow-y:auto"></div></div>
    ${summary?`<p class="meta" id="xsum" style="margin:0 0 12px;font-weight:600">${summary}</p>`:""}
    <div class="chips" style="margin-bottom:8px">${[["all","Everyone"],["friends","My friends"]].concat(S.xwho!=="all"&&S.xwho!=="friends"?[[S.xwho,whoName(S.xwho)]]:[]).map(([k,l])=>`<button class="chip" data-xw="${h(k)}" aria-pressed="${S.xwho===k}">${h(l)}</button>`).join("")}</div>
-   <div class="chips">${["",...ctry].map(c=>`<button class="chip" data-xf="${h(c)}" aria-pressed="${S.xfilter===c}">${c?h(c):"All countries"}</button>`).join("")}</div>
    <div style="font-weight:600;margin:14px 0 6px">Type of trip</div>
    <div class="chips" style="flex-wrap:wrap">${[""].concat(tys).map(k=>`<button class="chip" data-xt="${k}" aria-pressed="${(S.xtype||"")===k}">${k?TT[k][0]+" "+TT[k][1]:"All types"}</button>`).join("")}</div>
    ${A.length?`<div class="grid">${list.map(x=>card(x.t,x.o)).join("")||(q?"":`<p class="meta">${S.xtype?`No shared ${h(TT[S.xtype][1].toLowerCase())} trips yet. Add this type to one of your trips and share it to be the first.`:"No shared trips match."}</p>`)}</div>`
    :`<div class="empty"><h2>No shared trips yet</h2><p>Nobody has shared a trip so far. Open one of your trips and switch on “Share this trip” to be the first.</p><button class="pri" data-go="mine">Go to my trips</button></div>`}`}`;
   drawCards();
-  const qi=$("#xq");if(qi)qi.oninput=e=>{S.xq=e.target.value;const k=S.xq;clearTimeout(qi._t);qi._t=setTimeout(()=>{vExplore();const n=$("#xq");n.focus();n.setSelectionRange(k.length,k.length)},250)};
+  S.xfilter="";
+  const qi=$("#xq"),menu=()=>{const box=$("#xcs");if(!box)return;const k=S.xq.trim().toLowerCase(),cnt={};A.forEach(x=>{if(x.t.country)cnt[x.t.country]=(cnt[x.t.country]||0)+1});
+    const L=ctry.filter(c=>!k||c.toLowerCase().includes(k)).sort((a,b)=>(k?(b.toLowerCase().startsWith(k)?1:0)-(a.toLowerCase().startsWith(k)?1:0):0)||a.localeCompare(b));
+    if(!L.length||(L.length===1&&L[0].toLowerCase()===k)){box.hidden=true;return}
+    box.innerHTML=(k?"":`<button type="button" data-xc=""><span>All countries<small>${A.length} ${A.length===1?"trip":"trips"}</small></span></button>`)+L.map(c=>`<button type="button" data-xc="${h(c)}"><span>${h(c)}<small>${cnt[c]} ${cnt[c]===1?"trip":"trips"}</small></span></button>`).join("");box.hidden=false};
+  if(qi){qi.oninput=e=>{S.xq=e.target.value;const k=S.xq;menu();clearTimeout(qi._t);qi._t=setTimeout(()=>{vExplore();const n=$("#xq");n.focus();n.setSelectionRange(k.length,k.length)},250)};
+    qi.onfocus=menu;qi.onblur=()=>setTimeout(()=>{const b=$("#xcs");if(b&&document.activeElement!==$("#xq"))b.hidden=true},300)}
   resolveNames(A.map(x=>x.o));
 }
 async function resolveNames(ids){
@@ -752,6 +757,7 @@ document.addEventListener("click",async e=>{
   if("xf" in b.dataset){S.xfilter=b.dataset.xf;return vExplore()}
   if(b.dataset.xw){S.xwho=b.dataset.xw;return vExplore()}
   if("xt" in b.dataset){S.xtype=b.dataset.xt;return vExplore()}
+  if("xc" in b.dataset){S.xq=b.dataset.xc;return vExplore()}
   if("pc" in b.dataset){S.pc=b.dataset.pc;return vPlaces()}
   if("pk" in b.dataset){S.pcat=b.dataset.pk;return vPlaces()}
   if(b.dataset.who){S.xwho=b.dataset.who;S.xfilter="";S.xq="";return go("explore")}
