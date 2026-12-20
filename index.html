@@ -74,6 +74,8 @@ main{max-width:1240px;margin:auto;padding:24px 20px 60px}
 .stop{position:relative;padding:0 0 26px 62px}
 .dot{position:absolute;left:0;top:0;width:45px;height:45px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;border:4px solid var(--bg)}
 .stop h3{font-size:24px;padding-top:6px}
+.stop.hp{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}.stop .stx{min-width:0}
+.stop.hp .strip img{height:140px;max-width:100%}.stop.hp .strip{margin:0;justify-content:flex-end;flex-wrap:wrap;overflow:visible}
 .stop .day{color:var(--accInk);font-weight:600;font-size:14px}
 .stop p{margin:6px 0 0;white-space:pre-wrap}
 .strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:10px;padding-bottom:6px}
@@ -770,8 +772,8 @@ function vTrip(){
   <div class="layout"><div>
    <h2 style="font-size:30px;margin-bottom:18px">The route</h2>
    ${routeLinks(t,stops)}
-   ${stops.length?`<ol class="route">${stops.map((s,i)=>`${dayHead(t,stops,i)}<li class="stop"><span class="dot" style="background:${catC(s)}">${i+1}</span>
-     <div class="day">${catOf(s)?`<span class="kind" style="color:${catC(s)}">${ico(s.cat,15)} ${catOf(s).l}</span>`:""}</div><h3>${h(s.place||"Unnamed stop")}</h3>${s.rating?`<div class="stars" style="font-size:17px" aria-label="${s.rating} out of 5">${"★".repeat(s.rating)}${"☆".repeat(5-s.rating)}</div>`:""}${s.note?`<p>${h(s.note)}</p>`:""}${gmP(t,s)?`<a class="gm" target="_blank" rel="noopener" href="${h(gmS(t,s))}">Open in Google Maps</a>`:""}
+   ${stops.length?`<ol class="route">${stops.map((s,i)=>`${dayHead(t,stops,i)}<li class="stop${(s.photos||[]).length?" hp":""}"><span class="dot" style="background:${catC(s)}">${i+1}</span>
+     <div class="stx"><div class="day">${catOf(s)?`<span class="kind" style="color:${catC(s)}">${ico(s.cat,15)} ${catOf(s).l}</span>`:""}</div><h3>${h(s.place||"Unnamed stop")}</h3>${s.rating?`<div class="stars" style="font-size:17px" aria-label="${s.rating} out of 5">${"★".repeat(s.rating)}${"☆".repeat(5-s.rating)}</div>`:""}${s.note?`<p>${h(s.note)}</p>`:""}${gmP(t,s)?`<a class="gm" target="_blank" rel="noopener" href="${h(gmS(t,s))}">Open in Google Maps</a>`:""}</div>
      ${(s.photos||[]).length?`<div class="strip">${s.photos.map(p=>`<img src="${src(p)}" alt="Photo at ${h(s.place)}" loading="lazy" data-zoom>`).join("")}</div>`:""}</li>`).join("")}</ol>`
      :`<div class="empty"><p>No stops added yet.</p></div>`}
    ${reviewsHTML(t,own)}
