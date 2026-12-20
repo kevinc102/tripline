@@ -714,7 +714,7 @@ function curTrip(){
 function vTrip(){
   const t=curTrip();if(!t){S.view=S.cur&&S.cur.o?"explore":"mine";return render()}
   const own=!S.cur.o,stops=(t.stops||[]).filter(s=>s.place||s.note||(s.photos||[]).length||s.ll);
-  const cover=t.cover||(momsOf(t)[0]||{}).photo||(t.stops||[]).flatMap(s=>s.photos||[])[0];
+  const cover=t.cover;
   if(!S.vf||S.vf.id!==t.id)S.vf={id:t.id,f:null};
   const areas=areasOf(t),vf=S.vf.f=S.vf.f&&areas.find(a=>a.name===S.vf.f.name)||(!pinsOf(stops).length&&areas[0])||null;
   V.innerHTML=`<button class="ghost" data-go="${own?"mine":"explore"}" style="margin-bottom:14px">← Back</button>
