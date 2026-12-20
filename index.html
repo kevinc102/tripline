@@ -572,7 +572,7 @@ function reviewsHTML(t,own){
 }
 function card(t,who){
   const stops=(t.stops||[]).filter(s=>s.place);
-  const cover=t.cover||(momsOf(t)[0]||{}).photo||(t.stops||[]).flatMap(s=>s.photos||[])[0],ck=(who||"me")+":"+t.id;CARD.set(ck,t);
+  const cover=t.cover,ck=(who||"me")+":"+t.id;CARD.set(ck,t);
   return `<button class="card" data-open="${h(t.id)}" ${who?`data-owner="${h(who)}"`:""}>
     <div class="cover">${MAPS&&hasPins(t)?`<svg class="map" data-card="${h(ck)}" aria-label="Route map"></svg>${cover?`<img class="thumb" src="${src(cover)}" alt="" loading="lazy">`:""}`:cover?`<img src="${src(cover)}" alt="" loading="lazy">`:""}<span class="cn">${h((t.city?t.city+", ":"")+(t.country||"Somewhere"))}</span>${!who&&t.shared?'<span class="tag">Shared</span>':""}${who&&t.sample?'<span class="tag" style="background:var(--blue)">Sample</span>':""}</div>
     <div class="body"><h3>${h(t.title||"Untitled trip")}</h3>
