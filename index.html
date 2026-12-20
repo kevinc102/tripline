@@ -186,10 +186,20 @@ footer{max-width:1240px;margin:auto;padding:0 20px 28px;font-size:13px;color:var
 .medit select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;font:inherit}
 @media(max-width:620px){.medit .row{grid-template-columns:minmax(0,1fr)!important}}
 .moms{margin:0 0 26px}.moms h2{font-size:30px;margin-bottom:14px}
-.mrow{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
-.mom{flex:none;position:relative;width:clamp(150px,22vw,210px);aspect-ratio:3/4;padding:0;border-radius:18px;overflow:hidden;background:var(--sky);scroll-snap-align:start;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--acc)}
-.mrow{padding:6px}.mom img{width:100%;height:100%;object-fit:cover;display:block}
-.mom span{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font-size:14px;font-weight:500;text-align:left;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mline{background:light-dark(#f4ecdc,#1a2336);border-radius:20px;box-shadow:inset 0 0 0 1px var(--line)}
+.mrow{--g:26px;display:flex;gap:var(--g);overflow-x:auto;padding:10px 30px 30px;scroll-snap-type:x proximity}
+.mom{flex:none;position:relative;width:clamp(150px,22vw,200px);padding:30px 0 0;background:none;border:0;border-radius:0;scroll-snap-align:center;cursor:pointer}
+.mom::before{content:"";position:absolute;top:0;height:30px;left:calc(var(--g)/-2);right:calc(var(--g)/-2);pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cpath d='M0 7 C25 7 25 17 50 17 C75 17 75 7 100 7' fill='none' stroke='%239c7748' stroke-width='2.5' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M0 7 C25 7 25 17 50 17 C75 17 75 7 100 7' fill='none' stroke='%23dcc39a' stroke-width='1' stroke-dasharray='3 4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.mom:first-child::before{left:-30px}
+.mrest{flex:1 0 17px;height:30px;margin:0 -30px 0 calc(var(--g)/-2);pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cpath d='M0 7 H100' fill='none' stroke='%239c7748' stroke-width='2.5' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M0 7 H100' fill='none' stroke='%23dcc39a' stroke-width='1' stroke-dasharray='3 4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.mom .pf{display:block;position:relative;padding:10px 10px 12px;background:linear-gradient(160deg,#d2b085,#bf9a6b);border-radius:3px;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 10px 18px -8px rgba(40,25,5,.55),0 2px 4px rgba(40,25,5,.25);transform:rotate(var(--r,0deg));transform-origin:50% -13px;transition:transform .35s ease}
+.mom:nth-child(4n+1) .pf{--r:-3deg}.mom:nth-child(4n+2) .pf{--r:2.2deg;margin-top:5px}.mom:nth-child(4n+3) .pf{--r:-1.4deg;margin-top:2px}.mom:nth-child(4n) .pf{--r:3.2deg;margin-top:6px}
+.mom:hover .pf{transform:rotate(0deg)}
+.mom:focus-visible{outline:none}.mom:focus-visible .pf{outline:3px solid var(--acc);outline-offset:3px}
+.mom .peg{position:absolute;left:50%;top:-22px;width:11px;height:36px;margin-left:-5.5px;border-radius:2px 2px 3px 3px;background:linear-gradient(90deg,#e9cda0,#d1a86c 55%,#b98d52);box-shadow:0 2px 3px rgba(40,25,5,.4);z-index:1}
+.mom .peg::after{content:"";position:absolute;left:-1px;right:-1px;top:13px;height:3px;border-radius:2px;background:#8d8f94}
+.mom img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;border-radius:2px;background:var(--sky);box-shadow:0 0 0 1px rgba(60,40,15,.25)}
+.mom .cap{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:9px;color:#3a2814;font-size:13px;font-weight:500;line-height:1.3;text-align:center}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
 .med{display:grid;gap:8px}.med figure{margin:0;position:relative;aspect-ratio:3/4}.med img{width:100%;height:100%;object-fit:cover;border-radius:14px}
 .med figure button{position:absolute;top:-8px;right:-8px;min-height:32px;width:32px;padding:0;border-radius:50%;background:var(--ink);color:var(--bg)}
@@ -527,7 +537,7 @@ const typesOf=t=>(Array.isArray(t.types)?t.types:[]).filter(k=>TT[k]);
 const ttags=(t,mus)=>{const n=mus?musicOf(t).length:0;return typesOf(t).length||n?`<div class="ttags">${typesOf(t).map(k=>`<span>${TT[k][0]} ${TT[k][1]}</span>`).join("")}${n?`<span class="mu">🎵 ${n===1?h(musicOf(t)[0].title):n+" tracks"}</span>`:""}</div>`:""};
 const momsOf=t=>(Array.isArray(t.moments)?t.moments:[]).filter(m=>m&&m.photo);
 function momsHTML(t){const M=momsOf(t);if(!M.length)return"";
-  return `<section class="moms" aria-label="Best moments"><h2>Best moments</h2><div class="mrow">${M.map((m,i)=>`<button type="button" class="mom" data-story="${i}" aria-label="Open moment ${i+1}${m.caption?": "+h(m.caption):""}"><img src="${src(m.photo)}" alt="" loading="lazy">${m.caption?`<span>${h(m.caption)}</span>`:""}</button>`).join("")}</div></section>`}
+  return `<section class="moms" aria-label="Best moments"><h2>Best moments</h2><div class="mline"><div class="mrow">${M.map((m,i)=>`<button type="button" class="mom" data-story="${i}" aria-label="Open moment ${i+1}${m.caption?": "+h(m.caption):""}"><span class="pf"><span class="peg"></span><img src="${src(m.photo)}" alt="" loading="lazy">${m.caption?`<span class="cap">${h(m.caption)}</span>`:""}</span></button>`).join("")}<span class="mrest" aria-hidden="true"></span></div></div></section>`}
 function momsEd(d){const M=Array.isArray(d.moments)?d.moments:[];
   return `<div class="mgrid">${M.map((m,i)=>`<div class="med" data-moi="${i}"><figure><img src="${src(m.photo)}" alt=""><button type="button" data-rmo aria-label="Remove photo">×</button></figure>
     <input data-mo="caption" value="${h(m.caption||"")}" maxlength="120" placeholder="Caption (optional)" aria-label="Caption for photo ${i+1}">
