@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tripline: copy a script</title>
+<style>
+body{margin:0;background:#f4ecdc;color:#3a2814;font:17px/1.6 system-ui,sans-serif;padding:28px 20px}
+main{max-width:560px;margin:0 auto}h1{font-size:26px;margin:0 0 6px}p{margin:0 0 18px;color:#6f5c45}
+.it{background:#fffaf0;border:1px solid #e0cfb0;border-radius:16px;padding:16px;margin-bottom:14px}
+.it b{display:block;font-size:18px}.it span{display:block;color:#6f5c45;font-size:15px;margin:2px 0 12px}
+button{font:inherit;font-weight:600;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:#bf4a32;color:#fff;cursor:pointer}
+button:disabled{background:#d9c9ab;color:#6f5c45;cursor:default}
+a{color:#a53a24;font-weight:600}
+#msg{min-height:1.6em;font-weight:600}
+textarea{position:fixed;left:-9999px;top:0}
+</style></head><body><main>
+<h1>Copy a script</h1>
+<p>Tap Copy, then paste into the Supabase SQL Editor and press Run.</p>
+<div id="list"></div>
+<p id="msg" role="status"></p>
+<p><a href="https://supabase.com/dashboard/project/rjgqweywsqrkmctevzez/sql/new" target="_blank" rel="noopener">Open the SQL Editor</a></p>
+<textarea id="ta" aria-hidden="true" tabindex="-1"></textarea>
+</main>
+<script>
+const F=[["sample-trips-100.sql","100 sample trips","50 sample accounts with 2 trips each"],["remove-sample-data.sql","Remove all samples","Deletes the sample accounts, their trips and reviews"]];
+const txt={},msg=document.getElementById("msg"),ta=document.getElementById("ta");
+F.forEach(([f,t,d],i)=>{const el=document.createElement("div");el.className="it";el.innerHTML=`<b>${t}</b><span>${d}</span><button type="button" disabled data-i="${i}">Loading…</button>`;document.getElementById("list").appendChild(el);
+  const b=el.querySelector("button");
+  fetch(f).then(r=>{if(!r.ok)throw 0;return r.text()}).then(s=>{txt[i]=s;b.disabled=false;b.textContent="Copy"}).catch(()=>{b.textContent="Could not load"})});
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;const s=txt[b.dataset.i];if(!s)return;
+  const ok=()=>{msg.textContent="Copied. Now paste it into the SQL Editor.";b.textContent="Copied"};
+  const old=()=>{ta.value=s;ta.select();ta.setSelectionRange(0,s.length);let r=false;try{r=document.execCommand("copy")}catch(_){}r?ok():msg.textContent="Copy did not work in this browser."};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(ok,old);else old()});
+</script></body></html>
